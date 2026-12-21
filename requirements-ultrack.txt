@@ -1,0 +1,6 @@
+# Ultrack (CBC solver through python-mip), separate environment because of its pinned dependencies.
+ultrack==0.8.0
+mip==2.0.2
+numpy==2.5.5
+scipy==1.18.1
+PyYAML==6.0.4

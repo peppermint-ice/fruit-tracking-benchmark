@@ -1,0 +1,35 @@
+# Hard limits. They exist because earlier runs were killed by the OS for using too much memory.
+
+local:
+  max_cores: 8                 # never use more than 8 CPU cores in total
+  keep_free_ram_gib: 2.0       # a job is not started if it would leave less than this free
+  threads_per_job: 1           # numerical libraries run single-threaded; parallelism = several jobs
+  job_memory_gib:              # RAM reserved per job, by method (default for unlisted methods)
+    default: 1.5
+    ultrack: 4.0
+    croptrack: 2.0
+    boosttrack_reid: 2.0
+    boosttrack_pp_reid: 2.0
+    deepsort: 2.0
+    strongsort: 2.0
+  nice: 10                     # jobs run at low priority so the laptop stays usable
+  # Long jobs are started inside a memory-capped systemd user unit:
+  #   systemd-run --user --unit <name> -p MemoryMax=<GiB>G -p CPUQuota=<cores*100>% ...
+  systemd_memory_max_gib: 10
+
+# Python environment per method (relative to data_root); methods not listed use `default`.
+python:
+  default: .venv-tracking-benchmark/bin/python
+  ultrack: .venv-ultrack/bin/python
+
+colab:
+  gpu: T4                      # existing subscription only; never buy compute units
+  compute_units_per_gpu_hour: 1.7
+  precision: fp32              # identical numerics to CPU; no silent mixed precision
+  one_session_at_a_time: true  # sessions are never restarted automatically
+  checkpoint_every_job: true   # every finished job is copied to Drive immediately
+
+ultrack:
+  solver: CBC
+  solver_seconds: 3600         # per take
+  cbc_cuts_off_if_memory: true # same optimisation problem, less memory (used when a take exceeds the job memory)

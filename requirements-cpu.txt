@@ -1,0 +1,15 @@
+# Environment of the 17 CPU methods (Python 3.12). Torch from the CPU wheel index.
+# Ultrack has its own environment: requirements-ultrack.txt.
+torch==2.9.1
+torchvision==0.24.1
+numpy==2.5.4
+scipy==1.18.1
+PyYAML==6.0.4
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+filterpy==1.4.5
+lap==0.5.14
+scikit-learn==1.10.0
+scikit-image==0.26.0
+ultralytics==8.4.126
+omegaconf==2.3.1

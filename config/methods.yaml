@@ -1,0 +1,188 @@
+# The 24 tracking methods. Every method receives the same frozen detections and only assigns identities.
+#
+# family:   F1 motion + overlap | F2 + appearance | F3 configuration | F4 global | F5 mask memory | F6 points
+# device:   where the method runs (gpu = Colab T4)
+# author:   id of the pinned author source archive (config/paths.yaml: author_reports/<id>.json)
+# weights:  learned parts; "person" = trained on people, retrained on fruit in step 3
+# legacy:   method id in the earlier benchmark, used only to check that results are reproduced
+
+sort:
+  name: SORT
+  family: F1
+  device: cpu
+  author: sort
+  paper: "Bewley et al., ICIP 2016, arXiv:1602.00763"
+  legacy: sort
+ocsort:
+  name: OC-SORT
+  family: F1
+  device: cpu
+  author: ocsort
+  paper: "Cao et al., CVPR 2023, arXiv:2203.14360"
+  legacy: ocsort
+sfsort:
+  name: SFSORT
+  family: F1
+  device: cpu
+  author: sfsort
+  paper: "Morsali et al., arXiv:2404.07553"
+  legacy: sfsort
+bytetrack:
+  name: ByteTrack
+  family: F1
+  device: cpu
+  author: ultralytics          # maintained port, pip package
+  paper: "Zhang et al., ECCV 2022, arXiv:2110.06864"
+  legacy: bytetrack
+botsort:
+  name: BoT-SORT
+  family: F1
+  device: cpu
+  author: ultralytics
+  paper: "Aharon et al., arXiv:2206.14651"
+  legacy: botsort
+boosttrack:
+  name: BoostTrack (no re-ID)
+  family: F1
+  device: cpu
+  author: boosttrack
+  paper: "Stanojević & Todorović, Machine Vision and Applications 2024, doi:10.1007/s00138-024-01531-5"
+  legacy: boosttrack_original_no_reid
+boosttrack_pp:
+  name: BoostTrack++ (no re-ID)
+  family: F1
+  device: cpu
+  author: boosttrack
+  paper: "Stanojević & Todorović, arXiv:2408.13003"
+  legacy: boosttrack_no_reid
+deepsort:
+  name: DeepSORT
+  family: F2
+  device: cpu
+  author: deepsort
+  weights: {appearance: mars, trained_on: person}
+  paper: "Wojke et al., ICIP 2017, arXiv:1703.07402"
+  legacy: deepsort
+strongsort:
+  name: StrongSORT
+  family: F2
+  device: cpu
+  author: strongsort
+  weights: {appearance: mars, trained_on: person}
+  paper: "Du et al., IEEE TMM 2023, arXiv:2202.13514"
+  legacy: strongsort
+boosttrack_reid:
+  name: BoostTrack (re-ID)
+  family: F2
+  device: cpu
+  author: boosttrack
+  weights: {appearance: osnet_ain, trained_on: person}
+  paper: "Stanojević & Todorović, Machine Vision and Applications 2024"
+  legacy: boosttrack_original
+boosttrack_pp_reid:
+  name: BoostTrack++ (re-ID)
+  family: F2
+  device: cpu
+  author: boosttrack
+  weights: {appearance: osnet_ain, trained_on: person}
+  paper: "Stanojević & Todorović, arXiv:2408.13003"
+  legacy: boosttrack
+croptrack:
+  name: CropTrack
+  family: F2
+  device: cpu
+  author: croptrack
+  weights: {appearance: osnet_ain, trained_on: person}   # the authors' own PHA crop model was never released
+  paper: "Al Muzaddid et al., arXiv:2512.24838"
+  legacy: croptrack_osnet
+aflink:
+  name: AFLink (on SORT)
+  family: F4
+  device: cpu
+  author: aflink
+  weights: {linker: aflink, trained_on: person}
+  paper: "Du et al., IEEE TMM 2023 (StrongSORT paper)"
+  legacy: aflink
+nestcount:
+  name: NeSTCount
+  family: F3
+  device: cpu
+  author: nestcount
+  paper: "Guan et al., Computers and Electronics in Agriculture 257:112686, doi:10.1016/j.compag.2026.112686"
+  legacy: nestcount
+bcpd:
+  name: Bayesian Coherent Point Drift
+  family: F3
+  device: cpu
+  author: bcpd
+  paper: "Hirose, IEEE TPAMI 2021, doi:10.1109/TPAMI.2020.2971687"
+  legacy: bcpd
+det:
+  name: DET
+  family: F3
+  device: cpu
+  author: det
+  paper: "Hirose & Rodolà, arXiv:2603.21235"
+  legacy: det
+ultrack:
+  name: Ultrack
+  family: F4
+  device: cpu
+  author: ultrack              # pip package; our fruit proposal and link scoring
+  paper: "Bragantini et al., Nature Methods 2025, doi:10.1038/s41592-025-02778-0"
+  legacy: ultrack
+xmem:
+  name: XMem
+  family: F5
+  device: gpu
+  author: xmem
+  weights: {network: xmem, trained_on: general video segmentation}
+  paper: "Cheng & Schwing, ECCV 2022, arXiv:2207.07115"
+  legacy: xmem
+xmempp:
+  name: XMem++
+  family: F5
+  device: gpu
+  author: xmempp
+  weights: {network: xmem, trained_on: general video segmentation}
+  paper: "Bekuzarov et al., ICCV 2023, arXiv:2307.15958"
+  legacy: xmempp
+cutie:
+  name: Cutie
+  family: F5
+  device: gpu
+  author: cutie
+  weights: {network: cutie, trained_on: general video segmentation}
+  paper: "Cheng et al., CVPR 2024, arXiv:2310.12982"
+  legacy: cutie
+deva:
+  name: DEVA
+  family: F5
+  device: gpu
+  author: deva
+  weights: {network: deva, trained_on: general video segmentation}
+  paper: "Cheng et al., ICCV 2023, arXiv:2309.03903"
+  legacy: deva
+lucas_kanade:
+  name: Lucas–Kanade point flow
+  family: F6
+  device: cpu
+  author: opencv
+  paper: "Lucas & Kanade, IJCAI 1981"
+  legacy: lk
+cotracker3:
+  name: CoTracker3
+  family: F6
+  device: gpu
+  author: cotracker3
+  weights: {network: cotracker3, trained_on: general point tracking}
+  paper: "Karaev et al., arXiv:2410.11831"
+  legacy: cotracker3
+tapnextpp:
+  name: TAPNext++
+  family: F6
+  device: gpu
+  author: tapnextpp
+  weights: {network: tapnextpp, trained_on: general point tracking}
+  paper: "Jung, Zholus et al., arXiv:2604.10582"
+  legacy: tapnextpp

@@ -1,0 +1,192 @@
+# Settings searched for each method, with the author default and the reason for every range.
+#
+# Facts about our data that the ranges come from (50 reference takes target; first 11 measured):
+#   GAP     a fruit is missing for 2 frames (median), 5 (90th percentile), 19 at most, then comes back
+#   JUMP    a fruit moves 40–128 px between consecutive frames (median 58 px) when the rod moves it
+#   SIZE    fruit boxes are 15–30 px (5th–95th percentile), median 23 px; so boxes before and after a jump never overlap
+#   FPS     5–9 frames per second (median 6.6), irregular; author defaults assume 25–30 fps
+#   SCORE   inputs hold every YOLO detection ≥ 0.25. In reviewed takes 80% of detections below 0.55 and 98% between
+#           0.55 and 0.7 are real fruits, so a method threshold above 0.25 discards real fruits
+#
+# Every method gets the same budget: `configurations_per_method` settings combinations, fixed in advance
+# (author default, every one-setting-at-a-time variant, then random combinations; seed below).
+configurations_per_method: 20
+seed: 20261221
+
+# Fixed for every method (not searched):
+#   - all input detections are used (no score filtering by this repository)
+#   - every take is tracked separately (tracker state starts empty at each take)
+#   - box trackers: output boxes are mapped back to their detections by IoU ≥ 0.1 (an output box is the
+#     tracker's update of that same detection, so this mapping does not decide identities)
+
+methods:
+
+  sort:
+    max_age:        {default: 1,   values: [1, 5, 10, 20, 30], why: "frames a lost track is kept; GAP up to 19; 30 = common MOT default"}
+    min_hits:       {default: 3,   values: [1, 3],             why: "detections before a track is output; 3 drops the first 2 detections of every fruit"}
+    iou_threshold:  {default: 0.3, values: [0.3, 0.1, 0.01],   why: "minimum box overlap to link; SIZE vs JUMP means only very low values can follow moving fruit"}
+
+  ocsort:
+    det_thresh:     {default: 0.5, values: [0.5, 0.25],        why: "SCORE: 0.25 accepts every input detection"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    min_hits:       {default: 3,   values: [1, 3],             why: "as SORT"}
+    iou_threshold:  {default: 0.3, values: [0.3, 0.1, 0.01],   why: "as SORT"}
+    delta_t:        {default: 3,   values: [1, 3, 5],          why: "frames used for the velocity direction; at FPS 6.6, 3 frames ≈ 0.45 s"}
+    inertia:        {default: 0.2, values: [0.0, 0.2, 0.5],    why: "weight of motion direction consistency; rod moves fruit in bursts"}
+    asso_func:      {default: iou, values: [iou, giou, ct_dist], why: "author options; giou and centre distance still score non-overlapping boxes (JUMP)"}
+    use_byte:       {default: false, values: [false, true],    why: "second matching round on low-score detections (author option)"}
+
+  sfsort:
+    high_th:        {default: 0.6, values: [0.6, 0.25],        why: "SCORE: detections below are treated as low quality"}
+    new_track_th:   {default: 0.7, values: [0.7, 0.55, 0.25],  why: "SCORE: at 0.7, 20% of real fruits can never start a track"}
+    match_th_first: {default: 0.67, values: [0.67, 0.5, 0.3],  why: "author clamps this to ≤ 0.67"}
+    match_th_second: {default: 0.3, values: [0.3, 0.1, 0.5],   why: "author range"}
+    central_timeout: {default: 0,  values: [0, 5, 10, 20],     why: "frames a lost track is kept; author default 0 cannot survive any GAP"}
+    marginal_timeout: {default: 0, values: [0, 5, 10],         why: "same near the image border"}
+
+  bytetrack:
+    track_buffer:   {default: 30,  values: [5, 10, 20, 30, 60], why: "GAP; frame_rate fixed at 30 so the buffer is in frames"}
+    match_thresh:   {default: 0.8, values: [0.8, 0.9, 0.95, 0.99], why: "maximum matching cost (1 − IoU); 0.99 accepts almost any overlap (JUMP)"}
+    fuse_score:     {default: true, values: [true, false],     why: "author option"}
+    # track_high_thresh and new_track_thresh stay at the author 0.25 = our input floor (SCORE)
+
+  botsort:
+    track_buffer:   {default: 30,  values: [5, 10, 20, 30, 60], why: "as ByteTrack"}
+    match_thresh:   {default: 0.8, values: [0.8, 0.9, 0.95, 0.99], why: "as ByteTrack"}
+    fuse_score:     {default: true, values: [true, false],     why: "as ByteTrack"}
+    gmc_method:     {default: sparseOptFlow, values: [sparseOptFlow, none], why: "camera motion compensation; our camera is static, so estimated 'camera motion' comes from the moving canopy"}
+
+  boosttrack:
+    det_thresh:     {default: 0.6, values: [0.6, 0.25],        why: "author MOT17 value; SCORE"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    min_hits:       {default: 3,   values: [1, 3],             why: "as SORT"}
+    iou_threshold:  {default: 0.3, values: [0.3, 0.1, 0.01],   why: "as SORT"}
+    cue_weights:    {default: author, values: [author, motion, shape], why: "IoU/Mahalanobis/shape weights: author 0.5/0.25/0.25, motion 0.2/0.6/0.2, shape 0.2/0.2/0.6"}
+    confidence_boost: {default: true, values: [true, false],   why: "author detection-confidence boosting (DLO and DUO)"}
+    use_ecc:        {default: true, values: [true, false],     why: "camera motion compensation; static camera"}
+
+  boosttrack_pp:
+    det_thresh:     {default: 0.6, values: [0.6, 0.25],        why: "as BoostTrack"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    min_hits:       {default: 3,   values: [1, 3],             why: "as SORT"}
+    iou_threshold:  {default: 0.3, values: [0.3, 0.1, 0.01],   why: "as SORT"}
+    cue_weights:    {default: author, values: [author, motion, shape], why: "as BoostTrack"}
+    use_ecc:        {default: true, values: [true, false],     why: "static camera"}
+    use_rich_s:     {default: true, values: [true, false],     why: "BoostTrack++ extension (author switch)"}
+    use_sb:         {default: true, values: [true, false],     why: "BoostTrack++ extension (author switch)"}
+    use_vt:         {default: true, values: [true, false],     why: "BoostTrack++ extension (author switch)"}
+
+  deepsort:
+    weights:        {default: author, values: [author, fruit], why: "MARS trained on people vs our fruit training (step 3)"}
+    max_cosine_distance: {default: 0.2, values: [0.1, 0.2, 0.3, 0.5], why: "appearance gate; fruits look alike, so the useful value must be measured"}
+    nn_budget:      {default: 100, values: [1, 10, 100],       why: "appearance samples kept per track"}
+    max_iou_distance: {default: 0.7, values: [0.7, 0.9, 0.99], why: "1 − IoU gate of the motion fallback (JUMP)"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    n_init:         {default: 3,   values: [1, 3],             why: "detections to confirm a track"}
+
+  strongsort:
+    weights:        {default: author, values: [author, fruit], why: "as DeepSORT"}
+    max_cosine_distance: {default: 0.35, values: [0.2, 0.35, 0.5], why: "author value 0.35"}
+    ema_alpha:      {default: 0.9, values: [0.5, 0.9],         why: "appearance memory smoothing"}
+    mc_lambda:      {default: 0.98, values: [0.9, 0.98, 1.0],  why: "appearance vs motion mix"}
+    nsa:            {default: true, values: [true, false],     why: "noise-scale adaptive Kalman (author switch)"}
+    ecc:            {default: true, values: [true, false],     why: "camera motion compensation; static camera"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    n_init:         {default: 3,   values: [1, 3],             why: "as DeepSORT"}
+
+  boosttrack_reid:
+    weights:        {default: author, values: [author, fruit], why: "OSNet-AIN trained on people vs fruit"}
+    det_thresh:     {default: 0.6, values: [0.6, 0.25],        why: "SCORE"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    min_hits:       {default: 3,   values: [1, 3],             why: "as SORT"}
+    iou_threshold:  {default: 0.3, values: [0.3, 0.1, 0.01],   why: "as SORT"}
+    cue_weights:    {default: author, values: [author, motion, shape], why: "as BoostTrack"}
+    use_ecc:        {default: true, values: [true, false],     why: "static camera"}
+
+  boosttrack_pp_reid:
+    weights:        {default: author, values: [author, fruit], why: "as BoostTrack re-ID"}
+    det_thresh:     {default: 0.6, values: [0.6, 0.25],        why: "SCORE"}
+    max_age:        {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    min_hits:       {default: 3,   values: [1, 3],             why: "as SORT"}
+    iou_threshold:  {default: 0.3, values: [0.3, 0.1, 0.01],   why: "as SORT"}
+    cue_weights:    {default: author, values: [author, motion, shape], why: "as BoostTrack"}
+    use_ecc:        {default: true, values: [true, false],     why: "static camera"}
+
+  croptrack:
+    weights:        {default: author, values: [author, fruit], why: "OSNet-AIN replaces the unreleased PHA model"}
+    track_thresh:   {default: 0.6, values: [0.6, 0.45, 0.15],  why: "SCORE: a new track needs track_thresh + 0.1 (author rule); 0.15 → 0.25 accepts every input"}
+    track_buffer:   {default: 30,  values: [5, 10, 20, 30],    why: "GAP"}
+    match_thresh:   {default: 0.875, values: [0.8, 0.875, 0.95], why: "author value 0.875"}
+    alpha:          {default: author, values: [author, appearance, motion], why: "cue weights: author 0.5/0.9/0.1; appearance 0.3/1.0/0.1; motion 0.8/0.5/0.1"}
+
+  aflink:
+    weights:        {default: author, values: [author, fruit], why: "linker trained on pedestrian tracklets vs fruit tracklets"}
+    time_window:    {default: 30,  values: [10, 30, 60],       why: "largest gap (frames) between linked tracklets; GAP up to 19"}
+    distance_gate_px: {default: 75, values: [50, 75, 150],     why: "largest jump between tracklets; JUMP up to 128 px"}
+    min_probability: {default: 0.05, values: [0.05, 0.1, 0.2], why: "author value 0.05"}
+    # the SORT underneath uses SORT's author defaults, so the gain from linking is measured on a fixed base
+
+  nestcount:
+    knn_k:          {default: 12,  values: [6, 12, 20],        why: "neighbours in the shape-context descriptor; median 7 fruits per frame"}
+    gate_pos:       {default: 10,  values: [5, 10, 20],        why: "position gate (normalised units, author)"}
+    unmatched_cost: {default: 3.5, values: [2.5, 3.5, 5.0],    why: "cost of leaving a fruit unmatched (author)"}
+    dormant_max_frames: {default: 15, values: [5, 15, 30],     why: "GAP"}
+    w_ego_pass2:    {default: 1.0, values: [0.5, 1.0, 2.0],    why: "weight of the ego-motion term (author)"}
+
+  bcpd:
+    outlier_w:      {default: 0.1, values: [0.01, 0.1, 0.3],   why: "expected share of points without a partner (fruits appearing / vanishing)"}
+    lambda:         {default: null, values: [null, 1.0, 10.0], why: "deformation smoothness; null = author binary default"}
+    beta:           {default: null, values: [null, 0.5, 4.0],  why: "deformation length scale; null = author binary default"}
+    min_posterior:  {default: 0.1, values: [0.05, 0.1, 0.3],   why: "minimum correspondence probability to keep an identity"}
+
+  det:
+    outlier_w:      {default: 0.1, values: [0.01, 0.1, 0.3],   why: "as BCPD"}
+    lambda:         {default: null, values: [null, 1.0, 10.0], why: "as BCPD"}
+    beta:           {default: null, values: [null, 0.5, 4.0],  why: "as BCPD"}
+    min_posterior:  {default: 0.1, values: [0.05, 0.1, 0.3],   why: "as BCPD"}
+
+  ultrack:
+    max_gap:        {default: 3,   values: [1, 3, 5, 10, 20],  why: "longest link across missing frames; GAP up to 19"}
+    gate_scale:     {default: 1.0, values: [1.0, 2.0, 3.0],    why: "multiplies the link distance gate (≈ 57 px at default, below JUMP up to 128 px)"}
+    appear_disappear_cost: {default: -0.35, values: [-0.1, -0.35, -0.7], why: "cost to start or end a track"}
+    unions:         {default: true, values: [true, false],     why: "allow one fruit to be explained by two touching masks"}
+
+  xmem:
+    shorter_side:   {default: 480, values: [480, 720],         why: "author 480; 720 = native resolution, fruits shrink from 23 to 15 px at 480"}
+    mem_every:      {default: 5,   values: [1, 3, 5],          why: "frames between memory writes; at FPS 6.6, 5 frames ≈ 0.75 s"}
+    top_k:          {default: 30,  values: [20, 30, 50],       why: "memory read-out sparsity (author 30)"}
+    mask_iou:       {default: 0.15, values: [0.1, 0.15, 0.3],  why: "decoder: detection ↔ propagated mask overlap needed to keep an identity"}
+
+  xmempp:
+    shorter_side:   {default: 480, values: [480, 720],         why: "as XMem"}
+    mem_every:      {default: 5,   values: [1, 3, 5],          why: "as XMem"}
+    top_k:          {default: 30,  values: [20, 30, 50],       why: "as XMem"}
+    mask_iou:       {default: 0.15, values: [0.1, 0.15, 0.3],  why: "as XMem"}
+
+  cutie:
+    shorter_side:   {default: 480, values: [480, 720],         why: "author max_internal_size 480"}
+    mem_every:      {default: 5,   values: [1, 3, 5],          why: "as XMem"}
+    top_k:          {default: 30,  values: [20, 30, 50],       why: "author 30"}
+    mask_iou:       {default: 0.15, values: [0.1, 0.15, 0.3],  why: "as XMem"}
+
+  deva:
+    shorter_side:   {default: 480, values: [480, 720],         why: "as XMem"}
+    mem_every:      {default: 5,   values: [1, 3, 5],          why: "as XMem"}
+    max_missed_detection_count: {default: 5, values: [2, 5, 10, 20], why: "frames an object survives without a detection; GAP"}
+    mask_iou:       {default: 0.1, values: [0.1, 0.15, 0.3],   why: "decoder overlap (our DEVA adapter used 0.1)"}
+
+  lucas_kanade:
+    points_per_fruit: {default: 16, values: [8, 16, 32],       why: "points seeded inside each fruit mask"}
+    window_px:      {default: 31,  values: [21, 31, 51],       why: "flow window; must cover JUMP with the pyramid"}
+    pyramid_levels: {default: 4,   values: [3, 4, 5],          why: "4 levels reach ≈ 16× window; JUMP up to 128 px"}
+    fb_error_px:    {default: 2.0, values: [1.0, 2.0, 4.0],    why: "forward–backward consistency check"}
+    vote:           {default: 0.25, values: [0.15, 0.25, 0.4], why: "share of a fruit's points that must land in a detection"}
+
+  cotracker3:
+    window:         {default: 2,   values: [2, 8, 16],         why: "frames tracked jointly; 2 = adjacent pairs (old adapter), 8 and 16 = native multi-frame use, covers GAP"}
+    points_per_fruit: {default: 8, values: [4, 8, 16],         why: "query points per fruit"}
+    vote:           {default: 0.25, values: [0.15, 0.25, 0.4], why: "as Lucas–Kanade"}
+
+  tapnextpp:
+    points_per_fruit: {default: 8, values: [4, 8, 16],         why: "query points per fruit"}
+    vote:           {default: 0.25, values: [0.15, 0.25, 0.4], why: "as Lucas–Kanade"}

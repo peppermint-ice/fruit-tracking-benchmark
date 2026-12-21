@@ -1,0 +1,37 @@
+# Step 3: fruit training of the three person-trained models (MARS, OSNet-AIN, AFLink).
+
+# Pseudo-identities: a fruit identity is trusted where two trackers of different families agree
+# (Cutie: mask memory; Ultrack: global association), both at author defaults, run per take.
+pseudo_identities:
+  sources: [cutie, ultrack]
+  run: defaults                 # runs/<run>/<method>/<settings_id>/<take>.json, author-default settings
+  takes_per_view: 1             # one random non-reference take per view: 193 takes, ~7,300 frames (~5 CU of Cutie)
+  seed: 20261221
+  min_group_detections: 3       # an agreed identity needs ≥ 3 detections
+  duplicate_iou: 0.3            # detections overlapping another by more are dropped (ambiguous crops)
+  crop_context: 2.0             # crops are stored at 2× the box size so augmentation can shift the box
+
+# No leakage: the 24 plants are split into 4 groups of 6. Model k is trained without group k and is used
+# for reference takes of group k. One more model trained on all plants is used for full-corpus runs.
+folds:
+  groups: 4
+  seed: 20261221
+  validation_plants_per_fold: 2   # taken from the training plants, for checkpoint selection
+
+appearance:                     # MARS and OSNet-AIN, InfoNCE
+  steps: 3000
+  learning_rates: [1.0e-5, 3.0e-5, 1.0e-4]   # chosen on fold 0 only, then fixed for all folds
+  frames_per_batch: 8
+  fruits_per_frame: 16
+  temperature: 0.07
+  validation_gaps: [20, 60, 150]              # frames between the two matched frames
+  evaluate_every: 500
+  mixed_precision: {mars: false, osnet_ain: true}   # OSNet ran out of T4 memory in fp32 at this batch
+  osnet_fruits_per_frame: 8
+
+aflink:                         # author optimiser and schedule
+  epochs: 20
+  learning_rate: 1.0e-3
+  weight_decay: 1.0e-5
+  batch_size: 16
+  min_tracklet_length: 12

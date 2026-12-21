@@ -1,0 +1,360 @@
+{
+ "created": "2026-12-21",
+ "seed": 20261221,
+ "rules": {
+  "random": "one take per plant without a reviewed take, uniform within the plant, seed 20261221",
+  "event": "highest detection-only jump proxy (then reappearance proxy) among per-take inputs; at most 3 reviewed takes per plant; excludes P029, P041, P044 until their inputs are rebuilt"
+ },
+ "takes": [
+  {
+   "take": "p002_r01_t02",
+   "group": "reviewed",
+   "frames": 24,
+   "jump_proxy": 5,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p002_r01_t04",
+   "group": "reviewed",
+   "frames": 31,
+   "jump_proxy": 4,
+   "reappearance_proxy": 4
+  },
+  {
+   "take": "p002_r02_t06",
+   "group": "reviewed",
+   "frames": 24,
+   "jump_proxy": 1,
+   "reappearance_proxy": 2
+  },
+  {
+   "take": "p002_r07_t08",
+   "group": "reviewed",
+   "frames": 16,
+   "jump_proxy": 4,
+   "reappearance_proxy": 3
+  },
+  {
+   "take": "p002_r08_t02",
+   "group": "reviewed",
+   "frames": 30,
+   "jump_proxy": 0,
+   "reappearance_proxy": 3
+  },
+  {
+   "take": "p003_r02_t03",
+   "group": "reviewed",
+   "frames": 30,
+   "jump_proxy": 0,
+   "reappearance_proxy": 4
+  },
+  {
+   "take": "p017_r03_t02",
+   "group": "reviewed",
+   "frames": 51,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p017_r06_t02",
+   "group": "reviewed",
+   "frames": 20,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p031_r08_t03",
+   "group": "reviewed",
+   "frames": 25,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p035_r03_t09",
+   "group": "reviewed",
+   "frames": 63,
+   "jump_proxy": 0,
+   "reappearance_proxy": 5
+  },
+  {
+   "take": "p331_r02_t02",
+   "group": "reviewed",
+   "frames": 60,
+   "jump_proxy": 0,
+   "reappearance_proxy": 6
+  },
+  {
+   "take": "p008_r01_t05",
+   "group": "random",
+   "frames": 49,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p012_r02_t02",
+   "group": "random",
+   "frames": 99,
+   "jump_proxy": 3,
+   "reappearance_proxy": 11
+  },
+  {
+   "take": "p013_r09_t03",
+   "group": "random",
+   "frames": 47,
+   "jump_proxy": 0,
+   "reappearance_proxy": 2
+  },
+  {
+   "take": "p014_r08_t03",
+   "group": "random",
+   "frames": 34,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p020_r01_t06",
+   "group": "random",
+   "frames": 44,
+   "jump_proxy": 0,
+   "reappearance_proxy": 1
+  },
+  {
+   "take": "p021_r03_t03",
+   "group": "random",
+   "frames": 28,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p026_r03_t02",
+   "group": "random",
+   "frames": 26,
+   "jump_proxy": 6,
+   "reappearance_proxy": 1
+  },
+  {
+   "take": "p029_r02_t02",
+   "group": "random",
+   "frames": 31,
+   "jump_proxy": null,
+   "reappearance_proxy": null
+  },
+  {
+   "take": "p033_r01_t05",
+   "group": "random",
+   "frames": 63,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p041_r02_t05",
+   "group": "random",
+   "frames": 24,
+   "jump_proxy": null,
+   "reappearance_proxy": null
+  },
+  {
+   "take": "p042_r03_t06",
+   "group": "random",
+   "frames": 25,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p044_r08_t03",
+   "group": "random",
+   "frames": 21,
+   "jump_proxy": null,
+   "reappearance_proxy": null
+  },
+  {
+   "take": "p045_r07_t04",
+   "group": "random",
+   "frames": 43,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p047_r08_t03",
+   "group": "random",
+   "frames": 34,
+   "jump_proxy": 1,
+   "reappearance_proxy": 14
+  },
+  {
+   "take": "p056_r07_t10",
+   "group": "random",
+   "frames": 29,
+   "jump_proxy": 0,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p059_r03_t04",
+   "group": "random",
+   "frames": 36,
+   "jump_proxy": 0,
+   "reappearance_proxy": 4
+  },
+  {
+   "take": "p130_r02_t02",
+   "group": "random",
+   "frames": 37,
+   "jump_proxy": 0,
+   "reappearance_proxy": 4
+  },
+  {
+   "take": "p501_r02_t02",
+   "group": "random",
+   "frames": 40,
+   "jump_proxy": 0,
+   "reappearance_proxy": 1
+  },
+  {
+   "take": "p035_r06_t07",
+   "group": "event-rich",
+   "frames": 73,
+   "jump_proxy": 20,
+   "reappearance_proxy": 23
+  },
+  {
+   "take": "p026_r02_t01",
+   "group": "event-rich",
+   "frames": 36,
+   "jump_proxy": 11,
+   "reappearance_proxy": 7
+  },
+  {
+   "take": "p003_r02_t06",
+   "group": "event-rich",
+   "frames": 35,
+   "jump_proxy": 11,
+   "reappearance_proxy": 4
+  },
+  {
+   "take": "p042_r01_t07",
+   "group": "event-rich",
+   "frames": 34,
+   "jump_proxy": 10,
+   "reappearance_proxy": 6
+  },
+  {
+   "take": "p026_r02_t06",
+   "group": "event-rich",
+   "frames": 47,
+   "jump_proxy": 9,
+   "reappearance_proxy": 21
+  },
+  {
+   "take": "p042_r02_t02",
+   "group": "event-rich",
+   "frames": 30,
+   "jump_proxy": 9,
+   "reappearance_proxy": 6
+  },
+  {
+   "take": "p017_r09_t02",
+   "group": "event-rich",
+   "frames": 33,
+   "jump_proxy": 7,
+   "reappearance_proxy": 7
+  },
+  {
+   "take": "p035_r04_t05",
+   "group": "event-rich",
+   "frames": 85,
+   "jump_proxy": 7,
+   "reappearance_proxy": 5
+  },
+  {
+   "take": "p031_r04_t02",
+   "group": "event-rich",
+   "frames": 18,
+   "jump_proxy": 7,
+   "reappearance_proxy": 2
+  },
+  {
+   "take": "p021_r04_t03",
+   "group": "event-rich",
+   "frames": 65,
+   "jump_proxy": 6,
+   "reappearance_proxy": 13
+  },
+  {
+   "take": "p059_r04_t04",
+   "group": "event-rich",
+   "frames": 39,
+   "jump_proxy": 6,
+   "reappearance_proxy": 10
+  },
+  {
+   "take": "p045_r01_t02",
+   "group": "event-rich",
+   "frames": 41,
+   "jump_proxy": 6,
+   "reappearance_proxy": 9
+  },
+  {
+   "take": "p501_r08_t02",
+   "group": "event-rich",
+   "frames": 57,
+   "jump_proxy": 6,
+   "reappearance_proxy": 3
+  },
+  {
+   "take": "p059_r04_t03",
+   "group": "event-rich",
+   "frames": 74,
+   "jump_proxy": 5,
+   "reappearance_proxy": 12
+  },
+  {
+   "take": "p130_r06_t06",
+   "group": "event-rich",
+   "frames": 33,
+   "jump_proxy": 5,
+   "reappearance_proxy": 10
+  },
+  {
+   "take": "p130_r01_t08",
+   "group": "event-rich",
+   "frames": 43,
+   "jump_proxy": 5,
+   "reappearance_proxy": 0
+  },
+  {
+   "take": "p045_r01_t04",
+   "group": "event-rich",
+   "frames": 52,
+   "jump_proxy": 4,
+   "reappearance_proxy": 16
+  },
+  {
+   "take": "p501_r01_t02",
+   "group": "event-rich",
+   "frames": 44,
+   "jump_proxy": 4,
+   "reappearance_proxy": 15
+  },
+  {
+   "take": "p331_r07_t02",
+   "group": "event-rich",
+   "frames": 30,
+   "jump_proxy": 4,
+   "reappearance_proxy": 2
+  },
+  {
+   "take": "p003_r03_t06",
+   "group": "event-rich",
+   "frames": 48,
+   "jump_proxy": 3,
+   "reappearance_proxy": 8
+  },
+  {
+   "take": "p013_r08_t04",
+   "group": "event-rich",
+   "frames": 47,
+   "jump_proxy": 3,
+   "reappearance_proxy": 8
+  }
+ ]
+}

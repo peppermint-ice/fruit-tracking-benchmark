@@ -1,0 +1,15 @@
+# Data, weights and run outputs never go into git.
+work/
+data/
+*.sqlite
+*.pt
+*.pth
+*.pth.tar
+*.pb
+*.npz
+*.zip
+*.tar
+__pycache__/
+.venv*/
+.ipynb_checkpoints/
+config/paths.local.yaml
