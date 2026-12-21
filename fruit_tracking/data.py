@@ -8,7 +8,8 @@ An observation (detection) has:
   key      unique id, e.g. "p02_r01_t02_f000001:D0" (plant 2, view 1, take 2, frame 1, detection 0)
   bbox     [x1, y1, x2, y2] in pixels
   center   [x, y] in pixels
-  score    YOLO confidence (inputs hold every detection with score ≥ 0.25)
+  score    YOLO confidence (inputs hold every red-fruit detection with score ≥ 0.25;
+           red = the mask has a coherent red patch, rule in tomato_uncovered docs/PERSISTENT_RED_FRUIT_TRACKING.md)
   radius_px, appearance (colour histogram), xyz (3D position, may be null)
 
 Masks are read one frame at a time, so a take never has to fit in memory.

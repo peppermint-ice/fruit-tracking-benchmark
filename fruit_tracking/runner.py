@@ -172,6 +172,26 @@ def run_local(jobs: list[dict], cores: int | None = None, log: Path | None = Non
     return failed
 
 
+def run_sequential(jobs: list[dict], after_each=None) -> list[dict]:
+    """Run jobs one at a time, each in its own process (Colab GPU). Returns failed jobs."""
+    failed = []
+    environment = {**os.environ, "PYTHONPATH": str(REPO), "MPLBACKEND": "Agg"}
+    folder = work_dir("jobs")
+    for number, job in enumerate(jobs, 1):
+        if all(result_path(job["run"], job["method"], job["settings"], t).exists() for t in job["takes"]):
+            continue
+        file = folder / f"{job['method']}_{settings_id(job['settings'])}.json"
+        file.write_text(json.dumps(job))
+        print(f"[{number}/{len(jobs)}] {job['method']} {settings_id(job['settings'])}", flush=True)
+        run = subprocess.run([sys.executable, "-m", "fruit_tracking.runner", "--job", str(file)], cwd=REPO, env=environment)
+        if run.returncode:
+            failed.append({**job, "exit_code": run.returncode})
+            print(f"FAILED {job['method']} {settings_id(job['settings'])} (exit {run.returncode})", flush=True)
+        if after_each:
+            after_each()
+    return failed
+
+
 def write_queue(jobs: list[dict], name: str) -> Path:
     """Write GPU jobs as files for the Colab notebook (one job per file, run in name order, one at a time)."""
     folder = work_dir("queue", name)

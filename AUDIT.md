@@ -44,4 +44,5 @@ Shared rules for all methods:
 - every take is tracked from an empty state;
 - box trackers' output boxes are mapped back to their own detections by IoU ≥ 0.1 (the output box is the
   tracker's update of that same detection, so this mapping does not decide identities);
-- the same budget of 20 settings combinations per method, fixed before any result is seen.
+- the same search rule for every method (random start, then local search per plant fold), with at most 60 runs per
+  CPU method and 20 per GPU method.

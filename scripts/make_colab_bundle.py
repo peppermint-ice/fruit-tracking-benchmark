@@ -1,7 +1,8 @@
 """Pack what a Colab GPU session needs into one tar (absolute paths, extracted to / on Colab).
 
-    python scripts/make_colab_bundle.py search            # a queue written by 02/04/06 (reference_defaults, training_defaults, search, full)
-    python scripts/make_colab_bundle.py --training        # step 3 training instead of a queue
+    python scripts/make_colab_bundle.py reference_defaults   # a queue written by 02/03/06 (reference_defaults, training_defaults, full)
+    python scripts/make_colab_bundle.py --search             # step 4 adaptive search of the GPU methods
+    python scripts/make_colab_bundle.py --training           # step 3 training
 
 Contents: this repository, the queue's job files, the frozen inputs of the queued takes, the pinned author code
 and weights of the queued methods, and a list of frame images with their SHA-256 (the notebook copies the
@@ -25,9 +26,10 @@ CHECKPOINT_FILES = {"cutie": ["cutie-base-mega.pth"], "deva": ["DEVA-propagation
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("queue", nargs="?")
 parser.add_argument("--training", action="store_true")
+parser.add_argument("--search", action="store_true")
 args = parser.parse_args()
-if not args.queue and not args.training:
-    parser.error("give a queue name or --training")
+if not (args.queue or args.training or args.search):
+    parser.error("give a queue name, --search or --training")
 
 root = paths()["data_root"]
 files: set[Path] = {paths()["model_assets"], paths()["checkpoints"].parent.parent / "checkpoints.json"}
@@ -47,12 +49,22 @@ if args.training:
     files |= {paths()["checkpoints"] / "mars-small128_torch.pt", paths()["checkpoints"] / "osnet_ain_ms_d_c.pth.tar",
               paths()["checkpoints"] / "AFLink_epoch20.pth", root / "outputs/tracking_cpu_benchmark_setup/osnet_ain.py"}
 else:
-    name = args.queue
-    queue = work_dir("queue", name)
-    jobs = [json.loads(p.read_text()) for p in sorted(queue.glob("*.json"))]
-    files |= set(queue.glob("*.json"))
-    takes = sorted({t for job in jobs for t in job["takes"]})
-    for method in {job["method"] for job in jobs}:
+    if args.search:
+        from fruit_tracking.reference import reviewed_takes
+        name = "search"
+        gpu_methods = [m for m, i in methods().items() if i["device"] == "gpu"]
+        takes = [t.name for t in reviewed_takes()]
+        files |= set(paths()["reference"].glob("*.json"))
+        files |= {paths()["legacy_reference"] / t / "ground_truth.json" for t in takes}
+        files |= {p for m in gpu_methods for p in work_dir("search", m).glob("*.json")}   # earlier rounds, if any
+    else:
+        name = args.queue
+        queue = work_dir("queue", name)
+        jobs = [json.loads(p.read_text()) for p in sorted(queue.glob("*.json"))]
+        files |= set(queue.glob("*.json"))
+        takes = sorted({t for job in jobs for t in job["takes"]})
+        gpu_methods = sorted({job["method"] for job in jobs})
+    for method in gpu_methods:
         add_author(methods()[method]["author"])
         model_table = json.loads(paths()["model_assets"].read_text())
         for value in model_table.get(AUTHOR_WEIGHT_KEYS.get(method, ""), {}).values():
