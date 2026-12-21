@@ -42,7 +42,7 @@ def source_database(plant: int) -> Path:
 def takes_of_plant(plant: int) -> list[TakeId]:
     with closing(sqlite3.connect(f"file:{source_database(plant)}?mode=ro", uri=True)) as db:
         rows = db.execute("select distinct rotation, take from frames where frame > 0 order by rotation, take").fetchall()
-    return [TakeId(plant, view, take) for view, take in rows]
+    return [TakeId(plant, view, take).resolved() for view, take in rows]
 
 
 def read_frames(take: TakeId) -> list[dict]:

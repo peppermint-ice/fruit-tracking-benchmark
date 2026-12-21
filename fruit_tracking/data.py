@@ -28,25 +28,46 @@ import numpy as np
 
 from .config import paths
 
-TAKE_NAME = re.compile(r"p(\d{3})_r(\d{2})_t(\d{2})")
+TAKE_NAME = re.compile(r"p(\d{3})_r(\d{2})(?:_part(\d))?_t(\d{2})")
 
 
 @dataclass(frozen=True)
 class TakeId:
+    """One take. `part` > 0 only where a view was split because the camera moved mid-rotation (P035 R02);
+    the parts are treated as two separate views."""
     plant: int
     view: int
     take: int
+    part: int = 0
 
     @property
     def name(self) -> str:
-        return f"p{self.plant:03d}_r{self.view:02d}_t{self.take:02d}"
+        part = f"_part{self.part}" if self.part else ""
+        return f"p{self.plant:03d}_r{self.view:02d}{part}_t{self.take:02d}"
+
+    @property
+    def view_key(self) -> tuple[int, int, int]:
+        return (self.plant, self.view, self.part)
 
     @classmethod
     def parse(cls, name: str) -> "TakeId":
         match = TAKE_NAME.fullmatch(name)
         if not match:
-            raise ValueError(f"Not a take name: {name!r} (expected e.g. p002_r01_t02)")
-        return cls(*map(int, match.groups()))
+            raise ValueError(f"Not a take name: {name!r} (expected e.g. p002_r01_t02 or p035_r02_part1_t05)")
+        plant, view, part, take = match.groups()
+        return cls(int(plant), int(view), int(take), int(part or 0))
+
+    def resolved(self) -> "TakeId":
+        """The same take under its stored name: a take of a split view is found under its part."""
+        if self.part:
+            return self
+        for root in (paths()["take_inputs"], paths()["legacy_take_inputs"]):
+            if (root / self.name).is_dir():
+                return self
+            parts = sorted(root.glob(f"p{self.plant:03d}_r{self.view:02d}_part*_t{self.take:02d}"))
+            if len(parts) == 1:
+                return TakeId.parse(parts[0].name)
+        return self
 
     def __str__(self) -> str:
         return self.name
@@ -54,6 +75,7 @@ class TakeId:
 
 def input_database(take: TakeId) -> Path:
     """The frozen input of a take. New inputs first, then the earlier per-take inputs (same format)."""
+    take = take.resolved()
     for root in (paths()["take_inputs"], paths()["legacy_take_inputs"]):
         candidate = root / take.name / "input.sqlite"
         if candidate.is_file():
@@ -67,7 +89,7 @@ def all_takes() -> list[TakeId]:
     for root in (paths()["take_inputs"], paths()["legacy_take_inputs"]):
         if root.is_dir():
             names |= {p.parent.name for p in root.glob("p*_r*_t*/input.sqlite")}
-    return sorted((TakeId.parse(n) for n in names), key=lambda t: (t.plant, t.view, t.take))
+    return sorted((TakeId.parse(n) for n in names), key=lambda t: (t.plant, t.view, t.part, t.take))
 
 
 class Take:

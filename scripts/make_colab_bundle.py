@@ -3,10 +3,12 @@
     python scripts/make_colab_bundle.py reference_defaults   # a queue written by 02/03/06 (reference_defaults, training_defaults, full)
     python scripts/make_colab_bundle.py --search             # step 4 adaptive search of the GPU methods
     python scripts/make_colab_bundle.py --training           # step 3 training
+    python scripts/make_colab_bundle.py reference_defaults --include-images   # frames go inside the tar
 
 Contents: this repository, the queue's job files, the frozen inputs of the queued takes, the pinned author code
-and weights of the queued methods, and a list of frame images with their SHA-256 (the notebook copies the
-images from the Drive copy of the dataset and checks every one). The tar is uploaded to Drive with rclone.
+and weights of the queued methods, and a list of frame images with their SHA-256. With --include-images the
+frames themselves are in the tar (sensible up to a few GB); otherwise the notebook copies them from the Drive
+copy of the dataset. Either way the notebook checks every image against its SHA-256. The tar is uploaded to Drive with rclone.
 """
 import argparse
 import hashlib
@@ -27,6 +29,7 @@ parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.R
 parser.add_argument("queue", nargs="?")
 parser.add_argument("--training", action="store_true")
 parser.add_argument("--search", action="store_true")
+parser.add_argument("--include-images", action="store_true", help="put the frame images in the tar")
 args = parser.parse_args()
 if not (args.queue or args.training or args.search):
     parser.error("give a queue name, --search or --training")
@@ -89,6 +92,9 @@ with tarfile.open(target, "w") as tar:
     tar.add(REPO, arcname=str(REPO).lstrip("/"), filter=lambda t: None if "/.git" in t.name or "__pycache__" in t.name else t)
     for f in sorted(p for p in files if p.is_file()):
         tar.add(f, arcname=str(f).lstrip("/"))
+    if args.include_images:
+        for image in sorted(images):
+            tar.add(image, arcname=image.lstrip("/"))
 digest = subprocess.run(["sha256sum", str(target)], capture_output=True, text=True, check=True).stdout.split()[0]
 (target.with_suffix(".sha256")).write_text(digest + "\n")
 print(f"{target}: {target.stat().st_size / 1e9:.2f} GB, {len(images)} frame images listed, sha256 {digest}")
