@@ -8,9 +8,12 @@
 #   SCORE   inputs hold every YOLO detection ≥ 0.25. In reviewed takes 80% of detections below 0.55 and 98% between
 #           0.55 and 0.7 are real fruits, so a method threshold above 0.25 discards real fruits
 #
-# Every method gets the same budget: `configurations_per_method` settings combinations, fixed in advance
-# (author default, every one-setting-at-a-time variant, then random combinations; seed below).
-configurations_per_method: 20
+# Search (fruit_tracking/search.py): the author default plus random start points, then local search in which
+# each of 4 plant folds moves one setting at a time from its own best, using only its training plants.
+# At most `budget_per_method` runs per method (by device: GPU runs cost compute units, CPU runs are free);
+# methods with `weights` are searched once per weight set.
+budget_per_method: {cpu: 60, gpu: 20}
+start_points: 8
 seed: 20261221
 
 # Fixed for every method (not searched):

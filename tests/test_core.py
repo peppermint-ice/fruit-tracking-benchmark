@@ -9,11 +9,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fruit_tracking.config import methods, search_space  # noqa: E402
 from fruit_tracking.data import TakeId  # noqa: E402
-from fruit_tracking.evaluation import leave_one_plant_out, paired_difference  # noqa: E402
+from fruit_tracking import search  # noqa: E402
+from fruit_tracking.evaluation import cross_validate, paired_difference  # noqa: E402
 from fruit_tracking.matching import NewIdentities, assign, box_iou  # noqa: E402
 from fruit_tracking.metrics import pool, score_take  # noqa: E402
 from fruit_tracking.reference import Reference  # noqa: E402
-from fruit_tracking.search import configurations  # noqa: E402
 
 
 def toy_reference():
@@ -59,17 +59,57 @@ class Matching(unittest.TestCase):
         self.assertNotIn(second[1], set(first.values()))
 
 
+class FakeScores:
+    """A unimodal score surface over SORT's settings; a configuration "has results" once it was proposed."""
+    best = {"max_age": 20, "min_hits": 1, "iou_threshold": 0.01}
+
+    def __init__(self):
+        self.ran = set()
+
+    def take_counts(self, method, settings):
+        return {} if search.settings_id(settings) in self.ran else None
+
+    def idf1(self, method, settings, plants):
+        order = {k: sorted(set(v["values"]) | {v["default"]}) for k, v in search_space()["methods"][method].items()}
+        return -sum(abs(order[k].index(settings[k]) - order[k].index(self.best[k])) for k in self.best)
+
+
 class Search(unittest.TestCase):
-    def test_budget_default_first_and_deterministic(self):
-        budget = search_space()["configurations_per_method"]
-        for method in methods():
-            configs = configurations(method)
-            self.assertLessEqual(len(configs), budget, method)
-            self.assertEqual(configs[0], {k: v["default"] for k, v in search_space()["methods"][method].items()})
-            self.assertEqual(configs, configurations(method))
-            for c in configs:
-                for name, value in c.items():
-                    self.assertIn(value, search_space()["methods"][method][name]["values"] + [search_space()["methods"][method][name]["default"]])
+    def run_search(self, folder):
+        line = search.SearchLine.__new__(search.SearchLine)
+        line.method, line.fixed, line.path = "sort", {}, Path(folder) / "sort.json"
+        line.state = {"configurations": [], "stopped_folds": [], "round": 0, "finished": False}
+        scores = FakeScores()
+        for _ in range(50):
+            new = search.propose(line, scores)
+            scores.ran |= {search.settings_id(c) for c in new}
+            if line.state["finished"]:
+                break
+        return line, scores
+
+    def test_local_search_finds_optimum_within_budget(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            line, scores = self.run_search(folder)
+        self.assertTrue(line.state["finished"])
+        self.assertLessEqual(len(line.configurations), search_space()["budget_per_method"]["cpu"])
+        for fold in range(4):
+            self.assertEqual(search.fold_best(line, fold, scores)["settings"], FakeScores.best)
+
+    def test_folds_only_use_shared_or_own_configurations(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            line, _ = self.run_search(folder)
+        for c in line.configurations:
+            self.assertTrue(set(c["used_by"]) <= {"shared", "fold0", "fold1", "fold2", "fold3"})
+        self.assertEqual(sum("shared" in c["used_by"] for c in line.configurations), search_space()["start_points"])
+
+    def test_neighbours_move_one_setting_one_step(self):
+        default = {"max_age": 1, "min_hits": 3, "iou_threshold": 0.3}
+        got = search.neighbours("sort", default, {})
+        self.assertIn({**default, "max_age": 5}, got)
+        self.assertNotIn({**default, "max_age": 10}, got)
+        self.assertTrue(all(sum(n[k] != default[k] for k in default) == 1 for n in got))
 
     def test_every_method_has_a_search_space(self):
         self.assertEqual(set(methods()), set(search_space()["methods"]))
@@ -81,14 +121,20 @@ class Evaluation(unittest.TestCase):
                 "reappearances": 0, "reappearances_kept": 0, "jumps": 0, "jumps_kept": 0}
 
     def test_held_out_plant_never_chooses_its_own_winner(self):
-        # Configuration "a" is best everywhere except on plant 3, where "b" is perfect.
-        per_config = {"a": {1: self.counts(9), 2: self.counts(9), 3: self.counts(1)},
-                      "b": {1: self.counts(5), 2: self.counts(5), 3: self.counts(10)}}
-        held_out, winners = leave_one_plant_out(per_config, [1, 2, 3])
-        # Holding out plant 3, the choice is made on plants 1 and 2 only, where "a" wins,
-        # so plant 3 is scored with "a" even though "b" would have been perfect there.
-        self.assertEqual(winners[2], "a")
+        # Configuration "a" is best on plants 1 and 2; "b" is perfect on plant 3 only.
+        counts = {"a": {1: self.counts(9), 2: self.counts(9), 3: self.counts(1)},
+                  "b": {1: self.counts(5), 2: self.counts(5), 3: self.counts(10)}}
+        configs = [{"id": "a"}, {"id": "b"}]
+        folds = [({1, 2}, {3})]
+        held_out, choices = cross_validate([configs], lambda c: counts[c["id"]], folds)
+        # The choice for plant 3 is made on plants 1 and 2, so plant 3 is scored with "a".
+        self.assertEqual(choices, ["a"])
         self.assertEqual(held_out[3]["idtp"], 1)
+
+    def test_fold_cannot_choose_a_configuration_it_may_not_use(self):
+        counts = {"a": {1: self.counts(5), 2: self.counts(5)}, "b": {1: self.counts(10), 2: self.counts(10)}}
+        _, choices = cross_validate([[{"id": "a"}]], lambda c: counts[c["id"]], [({1}, {2})])
+        self.assertEqual(choices, ["a"])
 
     def test_paired_difference_detects_clear_gap(self):
         a = {p: self.counts(9) for p in range(10)}

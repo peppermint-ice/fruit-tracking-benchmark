@@ -11,12 +11,15 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
-from ..config import read_config, work_dir
-from ..data import all_takes
+from ..config import CONFIG, read_config, work_dir
+from ..data import TakeId
 
 
 def plants() -> list[int]:
-    return sorted({t.plant for t in all_takes()})
+    """The 24 plants (from the frozen reference-take list, which covers every plant), the same on every machine."""
+    import json
+    takes = json.loads((CONFIG / "reference_takes.json").read_text())["takes"]
+    return sorted({TakeId.parse(t["take"]).plant for t in takes})
 
 
 def groups() -> list[list[int]]:

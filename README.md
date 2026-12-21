@@ -2,8 +2,8 @@
 
 Which tracker keeps the identity of each tomato correctly while a rod moves the canopy?
 
-We film a plant from fixed views while a person pushes leaves aside with a rod. A YOLO model detects every
-red fruit in every frame. The detections are good; the hard part is **identity**: knowing that a fruit in
+We film a plant from fixed views while a person pushes leaves aside with a rod. A YOLO model detects the
+fruits in every frame; we keep the red (ripe) ones, the fruits that can be harvested. The detections are good; the hard part is **identity**: knowing that a fruit in
 frame 30 is the same fruit as in frame 12, after it was hidden for a while or jumped 100 px when the rod
 hit its branch. Wrong identities make wrong labels for the movement-selection model built on top (part 2
 of the project).
@@ -17,7 +17,7 @@ the best out of each one, and measures which keeps fruit identities best on plan
 |---|---|
 | Plants / views / takes | 24 / 193 / 1,107 |
 | Frames | 41,960 RGB, 720 × 1280, 5–9 fps (median 6.6), irregular |
-| Detections | YOLO, every detection with score ≥ 0.25, with masks |
+| Detections | red fruits only: YOLO detections (score ≥ 0.25, with masks) whose mask has a coherent red patch |
 | Reference tracks | 50 takes (2,048 frames) where a person reviewed every fruit identity |
 
 What makes it hard, measured on the first reviewed takes: a fruit disappears for 2 frames (median),
@@ -45,8 +45,8 @@ Six families (details, papers and weights: `config/methods.yaml`):
 | 1 | Audit: is every method used as its authors intended? | reading code | [AUDIT.md](AUDIT.md) |
 | 2 | 50 reference takes: choose, pre-fill with 3 trackers, a person corrects | Colab + local + review | `scripts/02_reference_takes.py` |
 | 3 | Retrain the 3 person-trained networks (MARS, OSNet-AIN, AFLink) on fruit, without plant leakage | Colab | `scripts/03_train.py` |
-| 4 | Settings search: 20 fixed configurations per method on the 50 reference takes | local (18) + Colab (6) | `scripts/04_search.py` |
-| 5 | Leave-one-plant-out evaluation, confidence intervals, paired comparisons, selection | local, reads results | `scripts/05_evaluate.py` |
+| 4 | Settings search: random start, then local search per plant fold (≤ 60 runs per CPU method, ≤ 20 per GPU method) | local (18) + Colab (6) | `scripts/04_search.py` |
+| 5 | Plant-fold cross-validation, confidence intervals, paired comparisons, selection | local, reads results | `scripts/05_evaluate.py` |
 | 6 | Full-corpus run of every method with its selected settings | local + Colab | `scripts/06_full_run.py` |
 | 7 | Export fruit identities for every detection (input to part 2) | local | `scripts/07_export.py` |
 
@@ -64,10 +64,17 @@ numbers measure identity assignment alone.
 
 Counts are summed over takes before ratios are taken, so a take with many fruits weighs more.
 
-**Leave-one-plant-out.** For each of the 24 plants, each method's configuration is chosen on the other 23
-plants and scored on the held-out plant. The pooled held-out score is the method's accuracy on plants its
-settings never saw. Intervals come from a bootstrap over plants; differences between methods from a paired
-bootstrap (same plants resampled for both).
+### How settings are searched without fooling ourselves
+
+The 24 plants are split into 4 folds of 6 (the same folds as the fruit training). The search starts from the
+author default plus 7 random configurations. Then each fold, looking only at its own 18 training plants, moves
+one setting one step from its current best; folds that propose the same configuration share the run. A fold
+stops at a local optimum; the search stops when all folds have stopped or the budget is used (60 runs per CPU
+method, which are free; 20 per GPU method, which cost compute units).
+
+Each fold's chosen configuration is then scored on its 6 held-out plants, which played no part in proposing or
+choosing it. The pooled held-out score is the method's accuracy on plants its settings never saw. Intervals come
+from a bootstrap over plants; differences between methods from a paired bootstrap (same plants resampled for both).
 
 ## Repository layout
 
@@ -91,8 +98,8 @@ fruit_tracking/
   runner.py           run a job (method × settings × takes) within resource limits; resumable
   reference_takes.py  step 2: selection by detection-only event proxies, pre-fill, review flags
   training/           step 3: plant folds, pseudo-identity data, MARS/OSNet and AFLink training
-  search.py           step 4: the fixed configurations
-  evaluation.py       step 5: leave-one-plant-out, bootstrap, paired comparisons
+  search.py           step 4: random start + local search per plant fold
+  evaluation.py       step 5: plant-fold cross-validation, bootstrap, paired comparisons
   production.py       steps 6–7: full runs, consistency check, export
 scripts/              00–07: one script per step, plus the Colab bundle and Drive backup
 notebooks/colab_gpu_worker.ipynb   runs one GPU queue (or training) on a Colab T4
@@ -102,8 +109,9 @@ tests/                unit tests without data (python -m unittest discover tests
 ## Rules the code keeps
 
 - **Same input for everyone.** No method filters detections; no method sees another's output.
-- **Fixed budget, fixed in advance.** 20 configurations per method, chosen before any result exists
-  (author default, one-setting-at-a-time variants, then seeded random combinations).
+- **Budget per method, rules fixed in advance.** At most 60 runs per CPU method and 20 per GPU method. The search
+  follows a fixed rule (seeded random start, then one-step moves from each fold's best), and no fold ever sees
+  the scores of the plants it is tested on.
 - **No leakage.** Fruit-trained weights used on a reference take were trained without that take's plant
   (4 plant groups); the reference takes are never used for training.
 - **Nothing silent.** A failed job, a missing result, a fruit model that did not beat the author weights,
