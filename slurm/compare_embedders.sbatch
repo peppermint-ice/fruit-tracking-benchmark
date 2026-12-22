@@ -6,7 +6,7 @@
 set -euo pipefail
 N=/sci/nosnap/davidhelman/d_usenko/fruit_tracking; CODE=/sci/labs/davidhelman/d_usenko/fruit_tracking/code
 LOG=/sci/labs/davidhelman/d_usenko/fruit_tracking/logs/throughput; mkdir -p $LOG
-export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} PYTHONUNBUFFERED=1 TORCH_HOME=$N/torch_hub HF_HOME=$N/hf_home
+export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} PYTHONUNBUFFERED=1 TORCH_HOME=$N/torch_hub HF_HOME=/sci/labs/davidhelman/d_usenko/fruit_tracking/hf_home
 PY=$N/venv_tracking/bin/python; cd $CODE
 GPU=$($PY -c "import torch; print(torch.cuda.get_device_name(0))" 2>/dev/null || true)
 start=$(date +%s)
