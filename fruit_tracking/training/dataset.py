@@ -40,7 +40,7 @@ def training_takes() -> list[TakeId]:
     by_view = defaultdict(list)
     for take in all_takes():
         if take not in reference:
-            by_view[(take.plant, take.view)].append(take)
+            by_view[take.view_key].append(take)
     rng = random.Random(settings["seed"])
     chosen = []
     for view in sorted(by_view):

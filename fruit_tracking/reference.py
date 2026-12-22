@@ -70,7 +70,7 @@ def reviewed_takes() -> list[TakeId]:
     names = {p.stem for p in paths()["reference"].glob("p*_r*_t*.json")}
     legacy = paths()["legacy_reference"]
     names |= {p.parent.name for p in legacy.glob("p*_r*_t*/ground_truth.json")}
-    return sorted((TakeId.parse(n) for n in names), key=lambda t: (t.plant, t.view, t.take))
+    return sorted((TakeId.parse(n) for n in names), key=lambda t: (t.plant, t.view, t.part, t.take))
 
 
 def load(take: TakeId) -> Reference:

@@ -142,5 +142,17 @@ class Evaluation(unittest.TestCase):
         self.assertTrue(paired_difference(a, b)["real"])
 
 
+
+class TakeNames(unittest.TestCase):
+    def test_split_view_names(self):
+        from fruit_tracking.data import TakeId
+        plain, split = TakeId.parse("p002_r01_t02"), TakeId.parse("p035_r02_part1_t05")
+        self.assertEqual((plain.part, plain.name), (0, "p002_r01_t02"))
+        self.assertEqual((split.plant, split.view, split.take, split.part), (35, 2, 5, 1))
+        self.assertEqual(split.name, "p035_r02_part1_t05")
+        self.assertNotEqual(split.view_key, TakeId.parse("p035_r02_part2_t10").view_key)
+        with self.assertRaises(ValueError):
+            TakeId.parse("p35_r02_t05")
+
 if __name__ == "__main__":
     unittest.main()
