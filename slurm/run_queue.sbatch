@@ -19,7 +19,9 @@ stage=0
 if [ "${STAGE_FRAMES:-0}" = 1 ]; then     # copy this job's frames from nosnap to the node's local disk first
   LOCAL=${TMPDIR:-/tmp}/ft_frames_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}; mkdir -p $LOCAL
   PYTHONPATH=$CODE $N/venv_tracking/bin/python scripts/list_images.py $FILE > $LOCAL.list
-  (cd $N/frames && xargs -a $LOCAL.list -P 8 -I{} cp --parents {} $LOCAL/)
+  (cd $LOCAL && xargs -a $LOCAL.list -n1 dirname | sort -u | xargs mkdir -p)          # folders first: parallel cp --parents races
+  (cd $N/frames && xargs -a $LOCAL.list -P 8 -I{} cp {} $LOCAL/{})
+  [ "$(find $LOCAL -name '*.png' | wc -l)" = "$(wc -l < $LOCAL.list)" ] || { echo "frame staging incomplete"; exit 3; }
   export FT_IMAGE_PREFIX_TO=$LOCAL; stage=$(( $(date +%s) - start ))
   trap "rm -rf $LOCAL $LOCAL.list" EXIT
 fi
