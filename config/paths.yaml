@@ -32,3 +32,7 @@ drive_remote: gdrive:fruitmaps_archives/fruit_tracking_benchmark
 # On another machine, frame image paths stored in the inputs can be remapped in paths.local.yaml:
 #   image_prefix_from: /mnt/windows/Users/dusen/projects/tomato_uncovered
 #   image_prefix_to: /content/data
+
+# Inputs built straight from the YOLO shards (scripts/00_prepare_inputs.py --source yolo).
+stored_image_root: /mnt/windows/Users/dusen/Documents/PhD/fruitmaps    # image path prefix written into the inputs
+frames_root: /mnt/windows/Users/dusen/Documents/PhD/fruitmaps          # where the frames are read on this machine

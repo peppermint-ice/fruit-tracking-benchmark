@@ -16,6 +16,8 @@ Masks are read one frame at a time, so a take never has to fit in memory.
 """
 from __future__ import annotations
 
+import os
+
 import json
 import re
 import sqlite3
@@ -129,7 +131,9 @@ class Take:
         settings = paths()
         if "image_prefix_from" in settings and path.startswith(settings["image_prefix_from"]):
             # On another machine (Colab) the images sit elsewhere; paths.local.yaml says where.
-            path = str(settings["image_prefix_to"]) + path[len(settings["image_prefix_from"]):]
+            # FT_IMAGE_PREFIX_TO overrides it for one process (frames staged on a node's local disk).
+            target = os.environ.get("FT_IMAGE_PREFIX_TO") or str(settings["image_prefix_to"])
+            path = target + path[len(settings["image_prefix_from"]):]
         image = cv2.imread(path)
         if image is None:
             raise FileNotFoundError(path)
