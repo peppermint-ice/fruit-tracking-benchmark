@@ -13,8 +13,16 @@ export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1} OPENBLAS_NUM_THREADS=${SLURM_CP
 FILE=$(ls $QUEUE/*.json | sort | sed -n "$((SLURM_ARRAY_TASK_ID + 1))p")
 METHOD=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['method'])" $FILE)
 PY=$N/venv_tracking/bin/python; [ "$METHOD" = ultrack ] && PY=$N/venv_ultrack/bin/python
-GPU=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1 || true)
+GPU=$($PY -c "import torch; print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')" 2>/dev/null || true)
 start=$(date +%s); cd $CODE
+stage=0
+if [ "${STAGE_FRAMES:-0}" = 1 ]; then     # copy this job's frames from nosnap to the node's local disk first
+  LOCAL=${TMPDIR:-/tmp}/ft_frames_${SLURM_JOB_ID}_${SLURM_ARRAY_TASK_ID}; mkdir -p $LOCAL
+  PYTHONPATH=$CODE $N/venv_tracking/bin/python scripts/list_images.py $FILE > $LOCAL.list
+  (cd $N/frames && xargs -a $LOCAL.list -P 8 -I{} cp --parents {} $LOCAL/)
+  export FT_IMAGE_PREFIX_TO=$LOCAL; stage=$(( $(date +%s) - start ))
+  trap "rm -rf $LOCAL $LOCAL.list" EXIT
+fi
 set +e; PYTHONPATH=$CODE $PY -m fruit_tracking.runner --job $FILE; status=$?; set -e
-echo "{\"job\":\"$SLURM_JOB_ID\",\"task\":$SLURM_ARRAY_TASK_ID,\"file\":\"$(basename $FILE)\",\"method\":\"$METHOD\",\"host\":\"$(hostname)\",\"gpu\":\"$GPU\",\"cpus\":${SLURM_CPUS_PER_TASK:-1},\"seconds\":$(( $(date +%s) - start )),\"exit\":$status,\"end\":\"$(date -Is)\"}" >> $LOG/runs_$(basename $QUEUE).jsonl
+echo "{\"job\":\"$SLURM_JOB_ID\",\"task\":$SLURM_ARRAY_TASK_ID,\"file\":\"$(basename $FILE)\",\"method\":\"$METHOD\",\"host\":\"$(hostname)\",\"gpu\":\"$GPU\",\"cpus\":${SLURM_CPUS_PER_TASK:-1},\"seconds\":$(( $(date +%s) - start )),\"staging_seconds\":$stage,\"exit\":$status,\"end\":\"$(date -Is)\"}" >> $LOG/runs_$(basename $QUEUE).jsonl
 exit $status
