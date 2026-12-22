@@ -1,6 +1,7 @@
-"""Write author-default jobs of given methods on the reference takes as one file per job (for a Slurm array).
+"""Write author-default jobs of given methods as one file per job (for a Slurm array).
 
-    python scripts/make_queue.py NAME --methods bytetrack nestcount --takes-per-job 5
+    python scripts/make_queue.py NAME --methods bytetrack nestcount --takes-per-job 5            # the 50 reference takes
+    python scripts/make_queue.py NAME --methods cutie --takes training --takes-per-job 20       # the fruit-training takes
 """
 import argparse
 import json
@@ -15,8 +16,13 @@ parser = argparse.ArgumentParser()
 parser.add_argument("name")
 parser.add_argument("--methods", nargs="+", required=True)
 parser.add_argument("--takes-per-job", type=int, default=50)
+parser.add_argument("--takes", choices=["reference", "training"], default="reference")
 args = parser.parse_args()
-names = [t["take"] for t in frozen_selection()]
+if args.takes == "training":
+    from fruit_tracking.training.dataset import training_takes
+    names = [t.name for t in training_takes()]
+else:
+    names = [t["take"] for t in frozen_selection()]
 folder = work_dir("queue", args.name)
 number = 0
 for method in args.methods:

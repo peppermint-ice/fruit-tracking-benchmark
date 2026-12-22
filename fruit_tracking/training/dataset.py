@@ -34,11 +34,15 @@ COLUMNS = ["plant", "view", "take", "frame", "seq", "det", "pid", "score",
 
 
 def training_takes() -> list[TakeId]:
-    """One random non-reference take per view (seeded)."""
+    """One random take per view (seeded), never one of the 50 frozen reference takes.
+
+    Drawn from the frozen take list (config/takes.json) so the choice does not change as reviews are added."""
+    from ..inputs import frozen_takes
+    from ..reference_takes import frozen_selection
     settings = read_config("training.yaml")["pseudo_identities"]
-    reference = set(reviewed_takes())
+    reference = {TakeId.parse(t["take"]) for t in frozen_selection()} | set(reviewed_takes())
     by_view = defaultdict(list)
-    for take in all_takes():
+    for take in frozen_takes():
         if take not in reference:
             by_view[take.view_key].append(take)
     rng = random.Random(settings["seed"])
