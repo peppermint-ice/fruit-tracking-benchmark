@@ -1,10 +1,11 @@
 """Step 0: build the frozen per-take input (frames, YOLO detections, masks) for every take.
 
     python scripts/00_prepare_inputs.py                       # earlier source: within-view databases (red rule)
-    python scripts/00_prepare_inputs.py --source yolo --rule combined --output DIR [--part I --parts N] [--log FILE]
+    python scripts/00_prepare_inputs.py --source yolo --rule by_plant --output DIR [--part I --parts N] [--log FILE]
 
 With --source yolo the detections come straight from the YOLO shards and the ripe-colour rule of
-fruit_tracking/selection.py (default `combined`: red, red in shade, or ripe yellow). --part/--parts split the frozen
+fruit_tracking/selection.py (default `by_plant`: yellow on
+the yellow-fruited plants P008 and P021, red or red in shade on all others). --part/--parts split the frozen
 take list (config/takes.json) for a Slurm array. --log appends one JSON line per take (counts, seconds, host) so the
 throughput of a machine can be measured. Takes that already have an input are skipped.
 """
@@ -22,7 +23,7 @@ from fruit_tracking.data import input_database
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("--plant", type=int, nargs="*", help="plants to prepare (default: all)")
 parser.add_argument("--source", choices=("within_view", "yolo"), default="within_view")
-parser.add_argument("--rule", default="combined", help="colour rule for --source yolo (red, red_shade, yellow, combined)")
+parser.add_argument("--rule", default="by_plant", help="colour rule for --source yolo (red, red_shade, yellow, combined, by_plant)")
 parser.add_argument("--output", type=Path, help="output folder for --source yolo (default: paths take_inputs)")
 parser.add_argument("--takes", nargs="*", help="only these take names")
 parser.add_argument("--part", type=int, default=0)

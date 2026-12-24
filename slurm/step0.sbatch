@@ -14,7 +14,7 @@ LOG=/sci/labs/davidhelman/d_usenko/fruit_tracking/logs/throughput; mkdir -p $LOG
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 PY=$N/venv_tracking/bin/python; cd $CODE
 echo "{\"job\":\"$SLURM_JOB_ID\",\"task\":$SLURM_ARRAY_TASK_ID,\"host\":\"$(hostname)\",\"cpu\":\"$(lscpu | sed -n 's/^Model name: *//p')\",\"start\":\"$(date -Is)\"}" >> $LOG/step0_tasks.jsonl
-$PY scripts/00_prepare_inputs.py --source yolo --rule combined --output $N/take_inputs_combined \
+$PY scripts/00_prepare_inputs.py --source yolo --rule by_plant --output $N/take_inputs_by_plant \
     --part $SLURM_ARRAY_TASK_ID --parts 12 --log $LOG/step0_takes_$SLURM_ARRAY_TASK_ID.jsonl
 if [ "$SLURM_ARRAY_TASK_ID" = 0 ]; then   # cross-machine check: original rule, compared on the laptop with the earlier inputs
   $PY scripts/00_prepare_inputs.py --source yolo --rule red --output $N/validation_red \

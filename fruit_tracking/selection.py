@@ -7,10 +7,11 @@ its mask holds a coherent patch of ripe colour:
   red_shade    red + dim saturated red-orange pixels (hue <= 14 or >= 170, s >= 140, 12 <= v < 80): red fruit in shade
   yellow       ripe yellow-orange fruit of the yellow cultivar (hue <= 22 or >= 170, s >= 130, b* >= 140; or
                lemon hue 23-26, s >= 175, b* >= 165; v >= 30), and the ripe colour must dominate the mask
-  combined     red_shade or yellow (the rule in use; no cultivar list needed)
+  combined     red_shade or yellow on every plant (used 2026-12-22 to 2026-12-24)
+  by_plant     yellow on the yellow-fruited plants (YELLOW_PLANTS), red_shade on all others (the rule in use)
 
-Blind evaluation on 1,730 labelled detections from 24 plants (tomato_uncovered ANALYSIS_DIARY.md, 2026-12-22):
-combined recall 0.998, precision 0.990. After the colour rule, a detection is dropped when its mask has fewer
+On red-fruited plants the yellow part of `combined` mostly adds orange, turning fruit, which the reviewer rejects as
+unripe (tomato_uncovered ANALYSIS_DIARY.md, 2026-12-24); hence `by_plant`. After the colour rule, a detection is dropped when its mask has fewer
 than 12 pixels or overlaps an already kept mask of the same frame with IoU >= 0.85 (duplicate instance).
 Features (centre, radius, colour histogram, contour, corner points) are computed exactly as in the earlier
 within-view databases so that the original rule reproduces the earlier inputs.
@@ -20,9 +21,17 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-RULES = ("red", "red_shade", "yellow", "combined")
+RULES = ("red", "red_shade", "yellow", "combined", "by_plant")
+YELLOW_PLANTS = (8, 21)          # yellow-fruited cultivar; every other plant in the corpus has red fruit
 DUPLICATE_IOU = .85
 MIN_MASK_PIXELS = 12
+
+
+def rule_for_plant(rule, plant):
+    """The colour rule to apply to one plant (resolves `by_plant`)."""
+    if rule != "by_plant":
+        return rule
+    return "yellow" if plant in YELLOW_PLANTS else "red_shade"
 
 
 def _patch(mask, pixels, min_px, patch_min, core_min, patch_alone):
@@ -42,6 +51,8 @@ def _patch(mask, pixels, min_px, patch_min, core_min, patch_alone):
 
 def colour_evidence(mask, hsv, lab, red_excess, rule="combined"):
     """Evidence dict with 'red' (True = ripe, the key name kept from the earlier inputs) for one mask crop."""
+    if rule not in RULES or rule == "by_plant":
+        raise ValueError(f"unknown or unresolved colour rule {rule!r}")
     h, s, v = cv2.split(hsv)
     a, b = lab[:, :, 1], lab[:, :, 2]
     bright = ((h <= 9) | (h >= 170)) & (s >= 55) & (v >= 28) & (a >= 138) & (red_excess >= 12)
