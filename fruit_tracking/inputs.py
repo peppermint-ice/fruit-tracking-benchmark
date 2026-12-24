@@ -171,7 +171,8 @@ def prepare_from_yolo(take: TakeId, rows: list, rule: str, output_root: Path) ->
     """Write <output_root>/<take>/input.sqlite from YOLO rows with the given colour rule. Returns counts and timing."""
     import time
     import cv2
-    from .selection import select
+    from .selection import rule_for_plant, select
+    rule = rule_for_plant(rule, take.plant)
     started = time.monotonic()
     folder = output_root / take.name
     target = folder / "input.sqlite"

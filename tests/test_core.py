@@ -154,5 +154,28 @@ class TakeNames(unittest.TestCase):
         with self.assertRaises(ValueError):
             TakeId.parse("p35_r02_t05")
 
+
+class RipeRule(unittest.TestCase):
+    def test_depends_on_the_plant(self):
+        import cv2
+        from fruit_tracking.selection import colour_evidence, rule_for_plant, select
+
+        self.assertEqual([rule_for_plant("by_plant", p) for p in (8, 21)], ["yellow", "yellow"])
+        self.assertEqual(rule_for_plant("by_plant", 14), "red_shade")
+        self.assertEqual(rule_for_plant("combined", 14), "combined")
+
+        def kept(hsv, plant):
+            image = cv2.cvtColor(np.full((60, 60, 3), hsv, np.uint8), cv2.COLOR_HSV2BGR)
+            mask = np.zeros((60, 60), bool)
+            mask[15:45, 15:45] = True
+            return len(select("f", [[15, 15, 45, 45]], [(0, mask)], image, rule_for_plant("by_plant", plant))[0])
+
+        red, orange, green = (2, 220, 180), (18, 220, 200), (45, 200, 150)
+        self.assertEqual([kept(c, 14) for c in (red, orange, green)], [1, 0, 0])
+        self.assertEqual([kept(c, 8) for c in (orange, green)], [1, 0])
+        with self.assertRaises(ValueError):          # must be resolved to a plant's rule first
+            colour_evidence(np.ones((5, 5), bool), np.zeros((5, 5, 3), np.uint8), np.zeros((5, 5, 3), np.uint8), np.zeros((5, 5)), "by_plant")
+
+
 if __name__ == "__main__":
     unittest.main()

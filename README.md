@@ -17,7 +17,7 @@ the best out of each one, and measures which keeps fruit identities best on plan
 |---|---|
 | Plants / views / takes | 24 / 193 / 1,107 |
 | Frames | 41,960 RGB, 720 × 1280, 5–9 fps (median 6.6), irregular |
-| Detections | red fruits only: YOLO detections (score ≥ 0.25, with masks) whose mask has a coherent red patch |
+| Detections | ripe fruits only: YOLO detections (score ≥ 0.25, with masks) whose mask has a coherent ripe patch: red or red in shade; on the yellow-fruited plants P008 and P021, ripe yellow |
 | Reference tracks | 50 takes (2,048 frames) where a person reviewed every fruit identity |
 
 What makes it hard, measured on the first reviewed takes: a fruit disappears for 2 frames (median),
